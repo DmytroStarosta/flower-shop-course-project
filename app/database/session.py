@@ -2,6 +2,8 @@ from collections.abc import AsyncIterator
 import os
 
 from dotenv import load_dotenv
+from sqlalchemy import inspect, text
+from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase
 
@@ -33,3 +35,14 @@ async def init_db() -> None:
 
     async with engine.begin() as connection:
         await connection.run_sync(Base.metadata.create_all)
+        await connection.run_sync(_add_auth_columns)
+
+
+def _add_auth_columns(connection: Connection) -> None:
+    """Keep existing development databases compatible with the auth model."""
+    inspector = inspect(connection)
+    if "users" not in inspector.get_table_names():
+        return
+    user_columns = {column["name"] for column in inspector.get_columns("users")}
+    if "password_hash" not in user_columns:
+        connection.execute(text("ALTER TABLE users ADD COLUMN password_hash VARCHAR(255)"))

@@ -19,6 +19,7 @@ from app.repositories.models import (
     UserRepository,
 )
 from app.services.crud import BaseService
+from app.services.auth_service import AuthService
 from app.services.models import (
     BouquetService,
     ClientCardService,
@@ -35,6 +36,12 @@ from app.services.models import (
 
 RepositoryT = TypeVar("RepositoryT", bound=BaseRepository)
 ServiceT = TypeVar("ServiceT", bound=BaseService)
+
+
+async def get_auth_service(
+    session: AsyncSession = Depends(get_session),
+) -> AuthService:
+    return AuthService(session)
 
 
 def repository_dependency(repository_type: type[RepositoryT]) -> Callable[..., RepositoryT]:

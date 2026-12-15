@@ -22,6 +22,10 @@ class SalonRepository(BaseRepository[Salon]):
 class RoleRepository(BaseRepository[Role]):
     model = Role
 
+    async def get_by_title(self, title: str) -> Role | None:
+        statement = select(Role).where(Role.title == title)
+        return await self.session.scalar(statement)
+
 
 class ClientCardRepository(BaseRepository[ClientCard]):
     model = ClientCard

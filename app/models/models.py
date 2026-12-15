@@ -53,6 +53,7 @@ class User(Base):
     surname: Mapped[str] = mapped_column(String(100))
     phone_number: Mapped[str] = mapped_column(String(32))
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
+    password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
     bonuses: Mapped[int] = mapped_column(Integer, default=0)
 
     role: Mapped[Role] = relationship(back_populates="users")
