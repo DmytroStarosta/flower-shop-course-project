@@ -3,8 +3,13 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, Form, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import get_auth_service
+from app.database import get_session
+from app.models.models import Bouquet, BouquetOrder, ClientCard, Delivery, Order, Packing, Salon, User
+from app.services.client_cards import card_benefits, card_description, card_label
 from app.services.auth_service import AuthService
 
 
@@ -39,16 +44,58 @@ async def login(
 
 
 @router.get("/account", response_class=HTMLResponse)
-async def account_page(request: Request, ordered: int = 0) -> Response:
-    if "user_id" not in request.session:
+async def account_page(
+    request: Request,
+    ordered: int = 0,
+    session: AsyncSession = Depends(get_session),
+) -> Response:
+    user_id = request.session.get("user_id")
+    if user_id is None:
         return RedirectResponse(url="/login", status_code=status.HTTP_303_SEE_OTHER)
+    user = await session.get(User, user_id)
+    if user is None:
+        request.session.clear()
+        return RedirectResponse(url="/login", status_code=status.HTTP_303_SEE_OTHER)
+
+    card = await session.get(ClientCard, user.card_id) if user.card_id else None
+    card_title = card.title if card else "Standard"
+    benefits = card_benefits(card_title)
+    order_rows = (await session.execute(
+        select(Order, Salon.address, Delivery.title)
+        .join(Salon, Salon.id == Order.salon_id)
+        .outerjoin(Delivery, Delivery.id == Order.delivery_id)
+        .where(Order.user_id == user.id)
+        .order_by(Order.id.desc())
+    )).all()
+    orders = []
+    for order, salon_address, delivery_title in order_rows:
+        item_rows = (await session.execute(
+            select(Bouquet.name, BouquetOrder.quantity, Packing.title)
+            .join(BouquetOrder, BouquetOrder.bouquet_id == Bouquet.id)
+            .outerjoin(Packing, Packing.id == BouquetOrder.packing_id)
+            .where(BouquetOrder.order_id == order.id)
+        )).all()
+        orders.append({
+            "id": order.id,
+            "status": order.status,
+            "price": order.price,
+            "salon": salon_address,
+            "delivery": delivery_title or "Самовивіз",
+            "items": [
+                {"name": name, "quantity": quantity, "packing": packing_title}
+                for name, quantity, packing_title in item_rows
+            ],
+        })
     return templates.TemplateResponse(
         request=request,
         name="account.html",
         context={
             "ordered": bool(ordered),
-            "name": request.session.get("user_name", ""),
-            "surname": request.session.get("user_surname", ""),
+            "user": user,
+            "card_name": card_label(card_title),
+            "card_description": card_description(card_title),
+            "benefits": benefits,
+            "orders": orders,
         },
     )
 

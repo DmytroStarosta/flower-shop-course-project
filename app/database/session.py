@@ -55,3 +55,8 @@ def _add_auth_columns(connection: Connection) -> None:
         connection.execute(text("ALTER TABLE packings ADD COLUMN price NUMERIC(10, 2) NOT NULL DEFAULT 0"))
     if "price" not in table_columns["deliveries"]:
         connection.execute(text("ALTER TABLE deliveries ADD COLUMN price NUMERIC(10, 2) NOT NULL DEFAULT 0"))
+
+    if "bouquet_orders" in inspector.get_table_names():
+        bouquet_order_columns = {column["name"] for column in inspector.get_columns("bouquet_orders")}
+        if "quantity" not in bouquet_order_columns:
+            connection.execute(text("ALTER TABLE bouquet_orders ADD COLUMN quantity INTEGER NOT NULL DEFAULT 1"))

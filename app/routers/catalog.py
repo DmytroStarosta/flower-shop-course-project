@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from decimal import Decimal
+from decimal import Decimal, ROUND_FLOOR
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
@@ -9,9 +9,10 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_session
-from app.models.models import Bouquet, BouquetEvent, BouquetOrder, Delivery, Event, Order, Packing, Salon
+from app.models.models import Bouquet, BouquetEvent, BouquetOrder, ClientCard, Delivery, Event, Order, Packing, Salon, User
 from app.patterns.factory import event_bouquet_factories
 from app.services.bouquet_images import bouquet_image_url
+from app.services.client_cards import apply_card_benefits, card_benefits
 
 
 router = APIRouter()
@@ -31,6 +32,10 @@ async def bouquet_page(
     packings = list(await session.scalars(select(Packing).order_by(Packing.price, Packing.id)))
     deliveries = list(await session.scalars(select(Delivery).order_by(Delivery.price, Delivery.id)))
     salons = list(await session.scalars(select(Salon).order_by(Salon.id)))
+    user_id = request.session.get("user_id")
+    user = await session.get(User, user_id) if user_id else None
+    card = await session.get(ClientCard, user.card_id) if user and user.card_id else None
+    benefits = card_benefits(card.title if card else "Standard")
     return templates.TemplateResponse(
         request=request,
         name="bouquet_detail.html",
@@ -40,6 +45,8 @@ async def bouquet_page(
             "packings": packings,
             "deliveries": deliveries,
             "salons": salons,
+            "card_name": card.title if card else "Standard",
+            "card_benefits": benefits,
         },
     )
 
@@ -69,13 +76,31 @@ async def place_bouquet_order(
     if (packing_id and packing is None) or (delivery_id and delivery is None):
         raise HTTPException(status_code=400, detail="Обрана опція недоступна")
 
-    total = bouquet.price * quantity
-    total += packing.price if packing else Decimal("0")
-    total += delivery.price if delivery else Decimal("0")
+    user = await session.get(User, user_id)
+    if user is None:
+        request.session.clear()
+        return RedirectResponse(url="/login", status_code=status.HTTP_303_SEE_OTHER)
+    card = await session.get(ClientCard, user.card_id) if user.card_id else None
+    card_title = card.title if card else "Standard"
+    subtotal = (bouquet.price + (packing.price if packing else Decimal("0"))) * quantity
+    total, _, _ = apply_card_benefits(
+        title=card_title,
+        subtotal=subtotal,
+        delivery_price=delivery.price if delivery else Decimal("0"),
+    )
+    benefits = card_benefits(card_title)
+    if int(benefits["bonus_percent"]):
+        earned = int((total * Decimal(int(benefits["bonus_percent"])) / Decimal("100")).to_integral_value(rounding=ROUND_FLOOR))
+        user.bonuses += earned
     order = Order(user_id=user_id, salon_id=salon.id, delivery_id=delivery.id if delivery else None, price=total)
     session.add(order)
     await session.flush()
-    session.add(BouquetOrder(bouquet_id=bouquet.id, order_id=order.id, packing_id=packing.id if packing else None))
+    session.add(BouquetOrder(
+        bouquet_id=bouquet.id,
+        order_id=order.id,
+        packing_id=packing.id if packing else None,
+        quantity=quantity,
+    ))
     bouquet.amount -= quantity
     await session.commit()
     return RedirectResponse(url="/account?ordered=1", status_code=status.HTTP_303_SEE_OTHER)

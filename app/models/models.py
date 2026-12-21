@@ -143,6 +143,7 @@ class BouquetOrder(Base):
     bouquet_id: Mapped[int] = mapped_column(ForeignKey("bouquets.id"), primary_key=True)
     order_id: Mapped[int] = mapped_column(ForeignKey("orders.id"), primary_key=True)
     packing_id: Mapped[int | None] = mapped_column(ForeignKey("packings.id"))
+    quantity: Mapped[int] = mapped_column(Integer, default=1)
 
     bouquet: Mapped[Bouquet] = relationship(back_populates="orders")
     order: Mapped[Order] = relationship(back_populates="bouquets")

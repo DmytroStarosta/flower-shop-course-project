@@ -10,7 +10,7 @@
         <h1 class="display-6 fw-bold">{{ bouquet.name }}</h1>
         <p class="text-secondary">{{ bouquet.description or 'Опис цього букета скоро з’явиться.' }}</p>
         <div class="d-flex align-items-baseline gap-2 mb-3">
-            <span class="h2 text-success mb-0" id="total-price" data-base-price="{{ bouquet.price }}">{{ "%.2f"|format(bouquet.price|float) }} грн</span>
+            <span class="h2 text-success mb-0" id="total-price" data-base-price="{{ bouquet.price }}" data-discount-percent="{{ card_benefits.discount_percent }}" data-free-delivery="{{ 'true' if card_benefits.free_delivery else 'false' }}">{{ "%.2f"|format(bouquet.price|float) }} грн</span>
             <span class="text-secondary">за вибрану комплектацію</span>
         </div>
         {% if bouquet.amount > 0 %}<span class="badge text-bg-success mb-4">Є в наявності: {{ bouquet.amount }}</span>{% else %}<span class="badge text-bg-secondary mb-4">Немає в наявності</span>{% endif %}
@@ -57,6 +57,7 @@
             <div class="alert alert-light border my-4" role="status">
                 <div class="d-flex justify-content-between"><span>Букетів</span><span id="bouquet-subtotal">{{ "%.2f"|format(bouquet.price|float) }} грн</span></div>
                 <div class="d-flex justify-content-between"><span>Упаковка та доставка</span><span id="extras-total">0,00 грн</span></div>
+                <div class="d-flex justify-content-between text-success" id="discount-row" hidden><span>Знижка картки «{{ card_name }}»</span><span id="discount-total">0,00 грн</span></div>
             </div>
             <button type="submit" class="btn btn-success btn-lg" {% if bouquet.amount <= 0 %}disabled{% endif %}>Оформити замовлення</button>
             <p class="form-text mt-2 mb-0">Знижки застосовуються відповідно до вашої клієнтської картки під час оформлення замовлення.</p>
@@ -69,6 +70,8 @@
     const quantity = document.getElementById('quantity');
     const packing = document.getElementById('packing');
     const delivery = document.getElementById('delivery');
+    const discountPercent = Number(document.getElementById('total-price').dataset.discountPercent || 0);
+    const freeDelivery = document.getElementById('total-price').dataset.freeDelivery === 'true';
     const salonField = document.getElementById('salon-field');
     const salon = document.getElementById('salon');
     const money = value => `${value.toLocaleString('uk-UA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} грн`;
@@ -80,14 +83,21 @@
     }
     function updatePrice() {
         const count = Number(quantity.value) || 1;
-        const extras = Number(packing.selectedOptions[0].dataset.price || 0) + Number(delivery.selectedOptions[0].dataset.price || 0);
-        document.getElementById('bouquet-subtotal').textContent = money(basePrice * count);
-        document.getElementById('extras-total').textContent = money(extras);
-        document.getElementById('total-price').textContent = money(basePrice * count + extras);
+        const bouquetTotal = basePrice * count;
+        const packingTotal = Number(packing.selectedOptions[0].dataset.price || 0) * count;
+        const deliveryTotal = freeDelivery ? 0 : Number(delivery.selectedOptions[0].dataset.price || 0);
+        const beforeDiscount = bouquetTotal + packingTotal + deliveryTotal;
+        const discount = beforeDiscount * discountPercent / 100;
+        document.getElementById('bouquet-subtotal').textContent = money(bouquetTotal);
+        document.getElementById('extras-total').textContent = money(packingTotal + deliveryTotal);
+        document.getElementById('discount-row').hidden = discountPercent === 0;
+        document.getElementById('discount-total').textContent = `−${money(discount)}`;
+        document.getElementById('total-price').textContent = money(beforeDiscount - discount);
     }
     [quantity, packing, delivery].forEach(control => control.addEventListener('input', updatePrice));
     [packing, delivery].forEach(control => control.addEventListener('change', updatePrice));
     delivery.addEventListener('change', updateSalonVisibility);
+    updatePrice();
     updateSalonVisibility();
 })();
 </script>

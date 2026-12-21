@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 from pwdlib import PasswordHash
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.models import User
+from app.models.models import ClientCard, User
 from app.repositories.models import RoleRepository, UserRepository
 
 
@@ -35,10 +36,12 @@ class AuthService:
         if role is None:
             role = await self.roles.create(title="client")
 
+        standard_card = await self.session.scalar(select(ClientCard).where(ClientCard.title == "Standard"))
+
         user = await self.users.create(
             name=name.strip(), surname=surname.strip(), phone_number=phone_number.strip(),
             email=normalized_email, password_hash=password_hash.hash(password),
-            role_id=role.id, bonuses=0,
+            role_id=role.id, card_id=standard_card.id if standard_card else None, bonuses=0,
         )
         await self.session.commit()
         return user
