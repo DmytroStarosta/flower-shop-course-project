@@ -8,13 +8,17 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 
-from app.database import init_db
+from app.database import async_session_factory, init_db
+from app.database.seed import seed_database
 from app.routers.auth import router as auth_router
+from app.routers.catalog import router as catalog_router
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     await init_db()
+    async with async_session_factory() as session:
+        await seed_database(session)
     yield
 
 
@@ -25,13 +29,9 @@ app.add_middleware(
     same_site="lax",
 )
 app.include_router(auth_router)
+app.include_router(catalog_router)
 
 templates = Jinja2Templates(directory=str(Path(__file__).resolve().parent / "templates"))
-
-
-@app.get("/", response_class=HTMLResponse)
-async def home_page(request: Request) -> HTMLResponse:
-    return templates.TemplateResponse(request=request, name="home.html")
 
 
 @app.get("/health", tags=["system"])

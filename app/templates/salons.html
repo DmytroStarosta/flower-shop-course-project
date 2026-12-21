@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Наші салони — Flower Shop{% endblock %}
+{% block content %}
+<section class="py-4">
+    <h1 class="display-6 fw-bold">Наші салони</h1>
+    <p class="lead text-secondary">Завітайте до будь-якого салону мережі.</p>
+    <div class="row g-4 mt-1">
+        {% for salon in salons %}
+        <div class="col-md-6 col-lg-4">
+            <article class="card h-100 shadow-sm border-0">
+                <div class="card-body">
+                    <span class="display-6" aria-hidden="true">🏪</span>
+                    <h2 class="h4 mt-3">Flower Shop №{{ salon.id }}</h2>
+                    <p class="mb-2"><strong>Адреса:</strong> {{ salon.address }}</p>
+                    <p class="mb-2"><strong>Телефон:</strong> {{ salon.phone_number }}</p>
+                    <p class="mb-0"><strong>Email:</strong> <a href="mailto:{{ salon.email }}">{{ salon.email }}</a></p>
+                </div>
+            </article>
+        </div>
+        {% else %}
+        <div class="col-12"><div class="alert alert-info">Салони ще не додані.</div></div>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

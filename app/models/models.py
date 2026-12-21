@@ -80,6 +80,7 @@ class Delivery(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     title: Mapped[str] = mapped_column(String(100))
+    price: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=0)
 
     orders: Mapped[List[Order]] = relationship(back_populates="delivery")
 
@@ -106,6 +107,7 @@ class Packing(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     title: Mapped[str] = mapped_column(String(100))
     description: Mapped[str | None] = mapped_column(Text)
+    price: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=0)
 
     bouquet_orders: Mapped[List[BouquetOrder]] = relationship(back_populates="packing")
     bouquet_events: Mapped[List[BouquetEvent]] = relationship(back_populates="packing")

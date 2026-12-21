@@ -46,3 +46,12 @@ def _add_auth_columns(connection: Connection) -> None:
     user_columns = {column["name"] for column in inspector.get_columns("users")}
     if "password_hash" not in user_columns:
         connection.execute(text("ALTER TABLE users ADD COLUMN password_hash VARCHAR(255)"))
+
+    table_columns = {
+        "packings": {column["name"] for column in inspector.get_columns("packings")},
+        "deliveries": {column["name"] for column in inspector.get_columns("deliveries")},
+    }
+    if "price" not in table_columns["packings"]:
+        connection.execute(text("ALTER TABLE packings ADD COLUMN price NUMERIC(10, 2) NOT NULL DEFAULT 0"))
+    if "price" not in table_columns["deliveries"]:
+        connection.execute(text("ALTER TABLE deliveries ADD COLUMN price NUMERIC(10, 2) NOT NULL DEFAULT 0"))
