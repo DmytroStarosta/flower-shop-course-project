@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}{{ bouquet.name }} — Flower Shop{% endblock %}
+{% block content %}
+<a class="btn btn-outline-success mb-4" href="/">← До каталогу</a>
+<div class="row g-4 g-lg-5 mb-5">
+    <div class="col-lg-6">
+        <img src="{{ bouquet_image }}" onerror="this.onerror=null;this.src='/static/images/default-bouquet.svg'" alt="Букет {{ bouquet.name }}" class="img-fluid rounded-4 shadow-sm w-100" style="max-height: 560px; object-fit: cover;">
+    </div>
+    <div class="col-lg-6">
+        <h1 class="display-6 fw-bold">{{ bouquet.name }}</h1>
+        <p class="text-secondary">{{ bouquet.description or 'Опис цього букета скоро з’явиться.' }}</p>
+        <div class="d-flex align-items-baseline gap-2 mb-3">
+            <span class="h2 text-success mb-0" id="total-price" data-base-price="{{ bouquet.price }}">{{ "%.2f"|format(bouquet.price|float) }} грн</span>
+            <span class="text-secondary">за вибрану комплектацію</span>
+        </div>
+        {% if bouquet.amount > 0 %}<span class="badge text-bg-success mb-4">Є в наявності: {{ bouquet.amount }}</span>{% else %}<span class="badge text-bg-secondary mb-4">Немає в наявності</span>{% endif %}
+
+
+    </div>
+</div>
+<section class="card shadow-sm border-0 mb-5">
+    <div class="card-body p-4 p-lg-5">
+        <h2 class="h3 mb-4">Оберіть параметри замовлення</h2>
+        <form id="bouquet-options" class="mt-2" method="post" action="/bouquets/{{ bouquet.id }}/order">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label for="quantity" class="form-label fw-semibold">Кількість букетів</label>
+                    <input class="form-control" type="number" id="quantity" name="quantity" min="1" max="{{ bouquet.amount if bouquet.amount > 0 else 1 }}" value="1" {% if bouquet.amount <= 0 %}disabled{% endif %}>
+                </div>
+                <div class="col-md-6">
+                    <label for="packing" class="form-label fw-semibold">Упаковка</label>
+                    <select class="form-select" id="packing" name="packing_id">
+                        <option value="0" data-price="0">Без додаткової упаковки — 0 грн</option>
+                        {% for packing in packings %}
+                        <option value="{{ packing.id }}" data-price="{{ packing.price }}">{{ packing.title }}{% if packing.description %} — {{ packing.description }}{% endif %} (+{{ "%.2f"|format(packing.price|float) }} грн)</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label for="delivery" class="form-label fw-semibold">Спосіб отримання</label>
+                    <select class="form-select" id="delivery" name="delivery_id">
+                        <option value="0" data-price="0" data-pickup="true">Самовивіз — 0 грн</option>
+                        {% for delivery in deliveries %}
+                        {% if 'Самовивіз' not in delivery.title %}
+                        <option value="{{ delivery.id }}" data-price="{{ delivery.price }}" data-pickup="false">{{ delivery.title }} (+{{ "%.2f"|format(delivery.price|float) }} грн)</option>
+                        {% endif %}
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-6" id="salon-field">
+                    <label for="salon" class="form-label fw-semibold">Салон для отримання</label>
+                    <select class="form-select" id="salon" name="salon_id">
+                        {% for salon in salons %}<option value="{{ salon.id }}">{{ salon.address }}</option>{% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="alert alert-light border my-4" role="status">
+                <div class="d-flex justify-content-between"><span>Букетів</span><span id="bouquet-subtotal">{{ "%.2f"|format(bouquet.price|float) }} грн</span></div>
+                <div class="d-flex justify-content-between"><span>Упаковка та доставка</span><span id="extras-total">0,00 грн</span></div>
+            </div>
+            <button type="submit" class="btn btn-success btn-lg" {% if bouquet.amount <= 0 %}disabled{% endif %}>Оформити замовлення</button>
+            <p class="form-text mt-2 mb-0">Знижки застосовуються відповідно до вашої клієнтської картки під час оформлення замовлення.</p>
+        </form>
+    </div>
+</section>
+<script>
+(() => {
+    const basePrice = Number(document.getElementById('total-price').dataset.basePrice);
+    const quantity = document.getElementById('quantity');
+    const packing = document.getElementById('packing');
+    const delivery = document.getElementById('delivery');
+    const salonField = document.getElementById('salon-field');
+    const salon = document.getElementById('salon');
+    const money = value => `${value.toLocaleString('uk-UA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} грн`;
+    function updateSalonVisibility() {
+        const isPickup = delivery.selectedOptions[0].dataset.pickup === 'true';
+        salonField.hidden = !isPickup;
+        salon.disabled = !isPickup;
+        salon.required = isPickup;
+    }
+    function updatePrice() {
+        const count = Number(quantity.value) || 1;
+        const extras = Number(packing.selectedOptions[0].dataset.price || 0) + Number(delivery.selectedOptions[0].dataset.price || 0);
+        document.getElementById('bouquet-subtotal').textContent = money(basePrice * count);
+        document.getElementById('extras-total').textContent = money(extras);
+        document.getElementById('total-price').textContent = money(basePrice * count + extras);
+    }
+    [quantity, packing, delivery].forEach(control => control.addEventListener('input', updatePrice));
+    [packing, delivery].forEach(control => control.addEventListener('change', updatePrice));
+    delivery.addEventListener('change', updateSalonVisibility);
+    updateSalonVisibility();
+})();
+</script>
+{% endblock %}

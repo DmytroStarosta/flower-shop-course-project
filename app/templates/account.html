@@ -1,9 +1,10 @@
-﻿{% extends "base.html" %}
+{% extends "base.html" %}
 {% block title %}Особистий кабінет — Flower Shop{% endblock %}
 {% block content %}
 <div class="card shadow-sm">
     <div class="card-body p-4">
         <h1 class="h3">Особистий кабінет</h1>
+        {% if ordered %}<div class="alert alert-success">Замовлення оформлено. Дякуємо!</div>{% endif %}
         <p class="mb-0">Вітаємо, {{ name }} {{ surname }}!</p>
     </div>
 </div>

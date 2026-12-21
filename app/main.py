@@ -6,6 +6,7 @@ from typing import AsyncIterator
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
+from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.database import async_session_factory, init_db
@@ -30,6 +31,8 @@ app.add_middleware(
 )
 app.include_router(auth_router)
 app.include_router(catalog_router)
+static_dir = Path(__file__).resolve().parent / "static"
+app.mount("/static", StaticFiles(directory=static_dir), name="static")
 
 templates = Jinja2Templates(directory=str(Path(__file__).resolve().parent / "templates"))
 

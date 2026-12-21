@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-labelledby="title desc">
+  <title id="title">Букет квітів</title>
+  <desc id="desc">Декоративне зображення букета на зеленому тлі</desc>
+  <defs>
+    <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#e7f3e9"/><stop offset="1" stop-color="#c9e2ce"/></linearGradient>
+    <linearGradient id="wrap" x2="1" y2="1"><stop stop-color="#f7e9d5"/><stop offset="1" stop-color="#ddc5a3"/></linearGradient>
+  </defs>
+  <rect width="800" height="600" rx="32" fill="url(#bg)"/>
+  <path d="M400 485 278 280h244z" fill="url(#wrap)" stroke="#c4a984" stroke-width="5"/>
+  <path d="M400 480 360 270m40 210 76-205m-76 205-125-183m125 183 128-174" fill="none" stroke="#54835d" stroke-width="12" stroke-linecap="round"/>
+  <g fill="#e88b9a" stroke="#fff4ed" stroke-width="7"><circle cx="274" cy="245" r="48"/><circle cx="354" cy="190" r="52"/><circle cx="438" cy="222" r="55"/><circle cx="519" cy="190" r="47"/><circle cx="477" cy="280" r="42"/></g>
+  <g fill="#f8d56d"><circle cx="274" cy="245" r="13"/><circle cx="354" cy="190" r="14"/><circle cx="438" cy="222" r="14"/><circle cx="519" cy="190" r="13"/><circle cx="477" cy="280" r="11"/></g>
+  <path d="M389 411c-68-56-112-48-102 5 26 20 59 18 102-5Zm22-28c61-60 102-53 95 1-24 22-55 22-95-1Z" fill="#75a878"/>
+</svg>

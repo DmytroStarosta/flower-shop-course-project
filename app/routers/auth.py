@@ -39,13 +39,14 @@ async def login(
 
 
 @router.get("/account", response_class=HTMLResponse)
-async def account_page(request: Request) -> Response:
+async def account_page(request: Request, ordered: int = 0) -> Response:
     if "user_id" not in request.session:
         return RedirectResponse(url="/login", status_code=status.HTTP_303_SEE_OTHER)
     return templates.TemplateResponse(
         request=request,
         name="account.html",
         context={
+            "ordered": bool(ordered),
             "name": request.session.get("user_name", ""),
             "surname": request.session.get("user_surname", ""),
         },
