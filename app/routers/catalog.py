@@ -23,7 +23,7 @@ async def bouquet_page(
     session: AsyncSession = Depends(get_session),
 ) -> HTMLResponse:
     bouquet = await session.get(Bouquet, bouquet_id)
-    if bouquet is None:
+    if bouquet is None or (bouquet.is_custom and bouquet.custom_owner_id != request.session.get("user_id")):
         raise HTTPException(status_code=404, detail="Букет не знайдено")
 
     packings = list(await session.scalars(select(Packing).order_by(Packing.price, Packing.id)))
@@ -65,7 +65,7 @@ async def catalog_page(
         except ValueError as error:
             raise HTTPException(status_code=422, detail="Некоректний ідентифікатор події") from error
 
-    bouquet_query = select(Bouquet).order_by(Bouquet.id)
+    bouquet_query = select(Bouquet).where(Bouquet.is_custom.is_(False)).order_by(Bouquet.id)
     if selected_event_id is not None:
         bouquet_query = (
             bouquet_query.join(BouquetEvent, BouquetEvent.bouquet_id == Bouquet.id)

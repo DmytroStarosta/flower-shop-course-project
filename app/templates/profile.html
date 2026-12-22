@@ -45,7 +45,7 @@
                 <strong class="h5 text-success mb-0">{{ "%.2f"|format(order.price|float) }} грн</strong>
             </div>
             <ul class="mb-3">
-                {% for item in order["items"] %}<li>{{ item.name }} — {{ item.quantity }} шт.{% if item.packing %}, упаковка: {{ item.packing }}{% endif %}</li>{% endfor %}
+                {% for item in order["items"] %}<li>{{ item.name }} — {{ item.quantity }} шт.{% if item.packing %}, упаковка: {{ item.packing }}{% endif %}{% if item.greeting_card_message %}, листівка: «{{ item.greeting_card_message }}»{% endif %}</li>{% endfor %}
             </ul>
             <p class="small text-secondary mb-0">{{ order.delivery }} · {{ order.salon }}</p>
         </div></article></div>

@@ -43,6 +43,12 @@ def _add_auth_columns(connection: Connection) -> None:
     inspector = inspect(connection)
     if "users" not in inspector.get_table_names():
         return
+    if "bouquets" in inspector.get_table_names():
+        bouquet_columns = {column["name"] for column in inspector.get_columns("bouquets")}
+        if "is_custom" not in bouquet_columns:
+            connection.execute(text("ALTER TABLE bouquets ADD COLUMN is_custom BOOLEAN NOT NULL DEFAULT FALSE"))
+        if "custom_owner_id" not in bouquet_columns:
+            connection.execute(text("ALTER TABLE bouquets ADD COLUMN custom_owner_id INTEGER"))
     if "notifications" in inspector.get_table_names():
         notification_columns = {column["name"] for column in inspector.get_columns("notifications")}
         if "is_read" not in notification_columns:
@@ -64,3 +70,8 @@ def _add_auth_columns(connection: Connection) -> None:
         bouquet_order_columns = {column["name"] for column in inspector.get_columns("bouquet_orders")}
         if "quantity" not in bouquet_order_columns:
             connection.execute(text("ALTER TABLE bouquet_orders ADD COLUMN quantity INTEGER NOT NULL DEFAULT 1"))
+        if "greeting_card_message" not in bouquet_order_columns:
+            connection.execute(text("ALTER TABLE bouquet_orders ADD COLUMN greeting_card_message TEXT"))
+
+    if "orders" in inspector.get_table_names():
+        connection.execute(text("UPDATE orders SET status = 'Прийнято' WHERE status = 'created'"))

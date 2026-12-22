@@ -51,6 +51,10 @@
                         {% for salon in salons %}<option value="{{ salon.id }}">{{ salon.address }}</option>{% endfor %}
                     </select>
                 </div>
+                <div class="col-12">
+                    <label for="greeting-card-message" class="form-label fw-semibold">Текст вітальної листівки <span class="text-secondary fw-normal">(+80 грн, необов’язково)</span></label>
+                    <textarea class="form-control" id="greeting-card-message" name="greeting_card_message" rows="2" maxlength="500" placeholder="Ваше привітання"></textarea>
+                </div>
             </div>
             <div class="alert alert-light border my-4" role="status">
                 <div class="d-flex justify-content-between"><span>Букетів</span><span id="bouquet-subtotal">{{ "%.2f"|format(bouquet.price|float) }} грн</span></div>
@@ -72,6 +76,7 @@
     const freeDelivery = document.getElementById('total-price').dataset.freeDelivery === 'true';
     const salonField = document.getElementById('salon-field');
     const salon = document.getElementById('salon');
+    const greetingCardMessage = document.getElementById('greeting-card-message');
     const money = value => `${value.toLocaleString('uk-UA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} грн`;
     function updateSalonVisibility() {
         const isPickup = delivery.selectedOptions[0].dataset.pickup === 'true';
@@ -84,19 +89,21 @@
         const bouquetTotal = basePrice * count;
         const packingTotal = Number(packing.selectedOptions[0].dataset.price || 0) * count;
         const deliveryPrice = Number(delivery.selectedOptions[0].dataset.price || 0);
-        const qualifiesForFreeDelivery = freeDelivery && bouquetTotal + packingTotal + deliveryPrice >= 10000;
+        const greetingCardTotal = greetingCardMessage.value.trim() ? 80 : 0;
+        const qualifiesForFreeDelivery = freeDelivery && bouquetTotal + packingTotal + greetingCardTotal + deliveryPrice >= 10000;
         const deliveryTotal = qualifiesForFreeDelivery ? 0 : deliveryPrice;
-        const beforeDiscount = bouquetTotal + packingTotal + deliveryTotal;
-        const discountBase = freeDelivery ? bouquetTotal + packingTotal : beforeDiscount;
+        const beforeDiscount = bouquetTotal + packingTotal + greetingCardTotal + deliveryTotal;
+        const discountBase = freeDelivery ? bouquetTotal + packingTotal + greetingCardTotal : beforeDiscount;
         const discount = discountBase * discountPercent / 100;
         document.getElementById('bouquet-subtotal').textContent = money(bouquetTotal);
-        document.getElementById('extras-total').textContent = money(packingTotal + deliveryTotal);
+        document.getElementById('extras-total').textContent = money(packingTotal + greetingCardTotal + deliveryTotal);
         document.getElementById('discount-row').hidden = discountPercent === 0;
         document.getElementById('discount-total').textContent = `−${money(discount)}`;
         document.getElementById('total-price').textContent = money(beforeDiscount - discount);
     }
     [quantity, packing, delivery].forEach(control => control.addEventListener('input', updatePrice));
     [packing, delivery].forEach(control => control.addEventListener('change', updatePrice));
+    greetingCardMessage.addEventListener('input', updatePrice);
     delivery.addEventListener('change', updateSalonVisibility);
     updatePrice();
     updateSalonVisibility();

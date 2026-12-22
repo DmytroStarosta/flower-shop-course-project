@@ -8,8 +8,9 @@
         <p class="text-secondary mb-4">Перевірте вибір і застосування картки лояльності.</p>
         <div class="d-flex justify-content-between border-bottom pb-3 mb-3">
             <div><h2 class="h5 mb-1">{{ bouquet.name }}</h2><span class="text-secondary">{{ quantity }} шт.{% if packing %} · {{ packing.title }}{% endif %}</span></div>
-            <strong>{{ "%.2f"|format((bouquet.price|float + (packing.price|float if packing else 0)) * quantity) }} грн</strong>
+            <strong>{{ "%.2f"|format(decorated_item_price|float * quantity) }} грн</strong>
         </div>
+        <p class="small text-secondary">{{ decorated_description }}</p>
         <div class="alert alert-success-subtle border-success-subtle mb-4">
             <div class="fw-semibold">Картка: {{ card.title if card else 'Standard' }}</div>
             {% if result.free_delivery %}<div>Доставка безкоштовна за умовами картки.</div>{% elif delivery %}<div>Доставка: {{ delivery.title }} — {{ "%.2f"|format(result.delivery_price) }} грн.</div>{% else %}<div>Самовивіз.</div>{% endif %}
@@ -20,6 +21,7 @@
             <input type="hidden" name="packing_id" value="{{ packing.id if packing else 0 }}">
             <input type="hidden" name="delivery_id" value="{{ delivery.id if delivery else 0 }}">
             <input type="hidden" name="salon_id" value="{{ salon.id }}">
+            <input type="hidden" name="greeting_card_message" value="{{ greeting_card_message }}">
             {% if card and card.title|lower == 'bonus' and user.bonuses > 0 %}
             <div class="form-check mb-4">
                 <input class="form-check-input" type="checkbox" value="true" id="use-bonuses" name="use_bonuses" {% if use_bonuses %}checked{% endif %}

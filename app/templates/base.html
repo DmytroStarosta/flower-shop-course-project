@@ -11,8 +11,12 @@
     <a class="navbar-brand" href="/">Flower Shop</a>
     <div class="d-flex align-items-center gap-2">
         <a class="btn btn-outline-light btn-sm" href="/salons">Салони</a>
+        <a class="btn btn-outline-light btn-sm" href="/constructor">Конструктор букета</a>
         {% if request.session.get('user_id') %}
-            <a class="btn btn-outline-light btn-sm" href="/notifications" aria-label="Сповіщення">🔔 Сповіщення</a>
+            <a class="btn {% if request.state.unread_notification_count %}btn-light text-success{% else %}btn-outline-light{% endif %} btn-sm" href="/notifications" aria-label="Сповіщення{% if request.state.unread_notification_count %}: {{ request.state.unread_notification_count }} непрочитаних{% endif %}">
+                🔔 Сповіщення
+                {% if request.state.unread_notification_count %}<span class="badge rounded-pill text-bg-success ms-1">{{ request.state.unread_notification_count }}</span>{% endif %}
+            </a>
             <a class="btn btn-outline-light btn-sm rounded-circle d-inline-flex align-items-center justify-content-center p-0" href="/account" aria-label="Особистий кабінет" title="Особистий кабінет" style="width: 40px; height: 40px;">
                 <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
                     <path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm0 1c-2.67 0-5 1.34-5 3v1h10v-1c0-1.66-2.33-3-5-3Z"/>

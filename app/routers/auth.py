@@ -69,7 +69,7 @@ async def account_page(
     orders = []
     for order, salon_address, delivery_title in order_rows:
         item_rows = (await session.execute(
-            select(Bouquet.name, BouquetOrder.quantity, Packing.title)
+            select(Bouquet.name, BouquetOrder.quantity, Packing.title, BouquetOrder.greeting_card_message)
             .join(BouquetOrder, BouquetOrder.bouquet_id == Bouquet.id)
             .outerjoin(Packing, Packing.id == BouquetOrder.packing_id)
             .where(BouquetOrder.order_id == order.id)
@@ -81,8 +81,8 @@ async def account_page(
             "salon": salon_address,
             "delivery": delivery_title or "Самовивіз",
             "items": [
-                {"name": name, "quantity": quantity, "packing": packing_title}
-                for name, quantity, packing_title in item_rows
+                {"name": name, "quantity": quantity, "packing": packing_title, "greeting_card_message": card_message}
+                for name, quantity, packing_title, card_message in item_rows
             ],
         })
     return templates.TemplateResponse(

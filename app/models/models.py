@@ -94,7 +94,7 @@ class Order(Base):
     salon_id: Mapped[int] = mapped_column(ForeignKey("salons.id"), index=True)
     delivery_id: Mapped[int | None] = mapped_column(ForeignKey("deliveries.id"))
     price: Mapped[Decimal] = mapped_column(Numeric(10, 2))
-    status: Mapped[str] = mapped_column(String(50), default="created")
+    status: Mapped[str] = mapped_column(String(50), default="Прийнято")
 
     user: Mapped[User] = relationship(back_populates="orders")
     salon: Mapped[Salon] = relationship(back_populates="orders")
@@ -123,6 +123,8 @@ class Bouquet(Base):
     image: Mapped[str | None] = mapped_column(String(500))
     description: Mapped[str | None] = mapped_column(Text)
     amount: Mapped[int] = mapped_column(Integer, default=0)
+    is_custom: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    custom_owner_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
 
     orders: Mapped[List[BouquetOrder]] = relationship(back_populates="bouquet")
     events: Mapped[List[BouquetEvent]] = relationship(back_populates="bouquet")
@@ -145,6 +147,7 @@ class BouquetOrder(Base):
     order_id: Mapped[int] = mapped_column(ForeignKey("orders.id"), primary_key=True)
     packing_id: Mapped[int | None] = mapped_column(ForeignKey("packings.id"))
     quantity: Mapped[int] = mapped_column(Integer, default=1)
+    greeting_card_message: Mapped[str | None] = mapped_column(Text)
 
     bouquet: Mapped[Bouquet] = relationship(back_populates="orders")
     order: Mapped[Order] = relationship(back_populates="bouquets")

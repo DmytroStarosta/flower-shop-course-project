@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Конструктор букета — Flower Shop{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <section class="card shadow-sm border-0 mb-5">
+            <div class="card-body p-4 p-lg-5">
+                <h1 class="h2 mb-2">Конструктор букета</h1>
+                <p class="text-secondary mb-4">Оберіть квіти та додаткові елементи. Ціна оновиться автоматично.</p>
+                {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+                <form method="post" action="/constructor">
+                    <fieldset class="mb-4">
+                        <legend class="h5">Квіти</legend>
+                        <div class="row g-2">
+                            {% for name, price in flower_prices.items() %}
+                            <div class="col-md-6">
+                                <div class="border rounded-3 p-3 w-100 d-flex justify-content-between align-items-center gap-3">
+                                    <div>
+                                        <input class="flower-option-payload" type="hidden" name="flower_quantities" value="{{ name }}|{{ selected_quantities.get(name, 0) if selected_quantities else 0 }}">
+                                        <strong>{{ name }}</strong>
+                                        <small class="text-secondary d-block">{{ "%.2f"|format(price|float) }} грн / шт.</small>
+                                    </div>
+                                    <label class="d-flex align-items-center gap-2 mb-0">
+                                        <span class="small">Кількість</span>
+                                        <input class="form-control form-control-sm flower-quantity" type="number" min="0" max="101" value="{{ selected_quantities.get(name, 0) if selected_quantities else 0 }}" data-flower="{{ name }}" data-price="{{ price }}" aria-label="Кількість: {{ name }}" style="width: 90px;">
+                                    </label>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </fieldset>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input extra-option" type="checkbox" id="greenery" name="greenery" value="true" data-price="80" {% if greenery_selected %}checked{% endif %}>
+                        <label class="form-check-label" for="greenery">Декоративна зелень (+80 грн)</label>
+                    </div>
+                    <div class="form-check mb-4">
+                        <input class="form-check-input extra-option" type="checkbox" id="ribbon" name="ribbon" value="true" data-price="45" {% if ribbon_selected %}checked{% endif %}>
+                        <label class="form-check-label" for="ribbon">Подарункова стрічка (+45 грн)</label>
+                    </div>
+                    <div class="alert alert-success-subtle d-flex justify-content-between align-items-center">
+                        <span>Попередня вартість</span><strong class="fs-5" id="builder-total">0,00 грн</strong>
+                    </div>
+                    <button class="btn btn-success btn-lg w-100" type="submit">Зібрати букет і перейти до оформлення</button>
+                </form>
+            </div>
+        </section>
+    </div>
+</div>
+<script>
+(() => {
+    const flowerInputs = document.querySelectorAll('.flower-quantity');
+    const extras = document.querySelectorAll('.extra-option');
+    const total = document.getElementById('builder-total');
+    const update = () => {
+        let value = [...flowerInputs].reduce((sum, input) => {
+            const quantity = Math.max(0, Math.min(101, Number(input.value) || 0));
+            input.value = quantity;
+            input.closest('.border').querySelector('.flower-option-payload').value = `${input.dataset.flower}|${quantity}`;
+            return sum + Number(input.dataset.price) * quantity;
+        }, 0);
+        value += [...extras].filter(control => control.checked)
+            .reduce((sum, control) => sum + Number(control.dataset.price), 0);
+        total.textContent = `${value.toLocaleString('uk-UA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} грн`;
+    };
+    flowerInputs.forEach(input => input.addEventListener('input', update));
+    extras.forEach(control => control.addEventListener('change', update));
+    update();
+})();
+</script>
+{% endblock %}

@@ -7,12 +7,13 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_session
-from app.models.models import ClientCard, Role, User
-from app.patterns.observer import LoyaltyNotificationObserver, Subject
+from app.models.models import ClientCard, Delivery, Order, Role, Salon, User
+from app.patterns.observer import LoyaltyNotificationObserver, OrderNotificationObserver, Subject
 
 
 router = APIRouter()
 templates = Jinja2Templates(directory=str(Path(__file__).resolve().parents[1] / "templates"))
+ORDER_STATUSES = ("Прийнято", "Готується", "Готове до видачі", "Виконано", "Скасовано")
 
 
 async def _require_admin(request: Request, session: AsyncSession) -> User:
@@ -48,10 +49,26 @@ async def admin_page(
         {"user": user, "role": role_title, "card_title": card_title}
         for user, role_title, card_title in rows
     ]
+    order_rows = (await session.execute(
+        select(Order, User.name, User.surname, Delivery.title, Salon.address)
+        .join(User, User.id == Order.user_id)
+        .join(Salon, Salon.id == Order.salon_id)
+        .outerjoin(Delivery, Delivery.id == Order.delivery_id)
+        .order_by(Order.id.desc())
+    )).all()
+    orders = [
+        {
+            "order": order,
+            "customer": f"{name} {surname}",
+            "delivery": delivery_title or "Самовивіз",
+            "salon": salon_address,
+        }
+        for order, name, surname, delivery_title, salon_address in order_rows
+    ]
     return templates.TemplateResponse(
         request=request,
         name="admin.html",
-        context={"cards": cards, "users": users, "updated": bool(updated)},
+        context={"cards": cards, "users": users, "orders": orders, "order_statuses": ORDER_STATUSES, "updated": bool(updated)},
     )
 
 
@@ -72,5 +89,31 @@ async def change_client_card(
         subject = Subject()
         subject.attach(LoyaltyNotificationObserver(session))
         await subject.notify("client_card_changed", {"user_id": user.id, "card_title": card.title})
+        await session.commit()
+    return RedirectResponse(url="/admin?updated=1", status_code=status.HTTP_303_SEE_OTHER)
+
+
+@router.post("/admin/orders/{order_id}/status")
+async def change_order_status(
+    request: Request,
+    order_id: int,
+    order_status: str = Form(..., alias="status"),
+    session: AsyncSession = Depends(get_session),
+) -> Response:
+    await _require_admin(request, session)
+    if order_status not in ORDER_STATUSES:
+        raise HTTPException(status_code=400, detail="Невідомий статус замовлення")
+    order = await session.get(Order, order_id)
+    if order is None:
+        raise HTTPException(status_code=404, detail="Замовлення не знайдено")
+    if order.status != order_status:
+        order.status = order_status
+        subject = Subject()
+        subject.attach(OrderNotificationObserver(session))
+        await subject.notify("order_status_changed", {
+            "user_id": order.user_id,
+            "order_id": order.id,
+            "status": order_status,
+        })
         await session.commit()
     return RedirectResponse(url="/admin?updated=1", status_code=status.HTTP_303_SEE_OTHER)
