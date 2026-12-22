@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Адміністрування — Flower Shop{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div><h1 class="h2 mb-1">Адміністрування клієнтів</h1><p class="text-secondary mb-0">Перегляд користувачів і керування картками лояльності.</p></div>
+    <a class="btn btn-outline-success" href="/account">Мій кабінет</a>
+</div>
+{% if updated %}<div class="alert alert-success">Картку користувача оновлено, сповіщення створено.</div>{% endif %}
+<div class="table-responsive card shadow-sm border-0"><table class="table table-hover align-middle mb-0">
+    <thead class="table-light"><tr><th>Користувач</th><th>Email</th><th>Роль</th><th>Картка</th><th>Змінити картку</th></tr></thead>
+    <tbody>
+    {% for row in users %}<tr>
+        <td>{{ row.user.name }} {{ row.user.surname }}</td><td>{{ row.user.email }}</td><td>{{ row.role }}</td>
+        <td>{{ row.card_title or 'Не призначено' }}</td>
+        <td><form method="post" action="/admin/users/{{ row.user.id }}/card" class="d-flex gap-2">
+            <select class="form-select form-select-sm" name="card_id" aria-label="Картка користувача {{ row.user.email }}">
+                {% for card in cards %}<option value="{{ card.id }}" {% if row.user.card_id == card.id %}selected{% endif %}>{{ card.title }}</option>{% endfor %}
+            </select>
+            <button class="btn btn-success btn-sm" type="submit">Зберегти</button>
+        </form></td>
+    </tr>{% endfor %}
+    </tbody>
+</table></div>
+{% endblock %}

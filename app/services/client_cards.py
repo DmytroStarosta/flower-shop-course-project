@@ -1,11 +1,13 @@
 from decimal import Decimal
 
+from app.patterns.strategy import get_loyalty_strategy
+
 
 CARD_BENEFITS: dict[str, dict[str, int | bool]] = {
-    "standard": {"discount_percent": 0, "bonus_percent": 0, "free_delivery": False},
-    "gold": {"discount_percent": 0, "bonus_percent": 0, "free_delivery": True},
-    "bonus": {"discount_percent": 0, "bonus_percent": 5, "free_delivery": False},
-    "social": {"discount_percent": 10, "bonus_percent": 0, "free_delivery": False},
+    "standard": {"discount_percent": 0, "bonus_percent": 2, "free_delivery": False, "can_redeem": False},
+    "gold": {"discount_percent": 10, "bonus_percent": 5, "free_delivery": True, "free_delivery_minimum": 10000, "can_redeem": False},
+    "bonus": {"discount_percent": 0, "bonus_percent": 10, "free_delivery": False, "can_redeem": True},
+    "social": {"discount_percent": 15, "bonus_percent": 3, "free_delivery": False, "can_redeem": False},
 }
 
 CARD_LABELS = {
@@ -16,10 +18,10 @@ CARD_LABELS = {
 }
 
 CARD_DESCRIPTIONS = {
-    "standard": "Базові умови замовлення.",
-    "gold": "Безкоштовна доставка замовлення.",
-    "bonus": "5% від вартості замовлення нараховується бонусними балами.",
-    "social": "Знижка 10% на замовлення.",
+    "standard": "2% від суми замовлення повертається бонусами.",
+    "gold": "10% знижки на букет, 5% бонусів і безкоштовна доставка для замовлень від 10000 грн.",
+    "bonus": "10% кешбек бонусами; можна списати бонуси на суму до 50% замовлення.",
+    "social": "Знижка 15% на замовлення та 3% бонусів.",
 }
 
 
@@ -43,8 +45,6 @@ def card_description(title: str | None) -> str:
 def apply_card_benefits(
     *, title: str | None, subtotal: Decimal, delivery_price: Decimal
 ) -> tuple[Decimal, Decimal, Decimal]:
-    benefits = card_benefits(title)
-    effective_delivery = Decimal("0") if benefits["free_delivery"] else delivery_price
-    eligible_total = subtotal + effective_delivery
-    discount = eligible_total * Decimal(int(benefits["discount_percent"])) / Decimal("100")
-    return eligible_total - discount, discount, effective_delivery
+    strategy = get_loyalty_strategy(title or "Standard")
+    result = strategy.calculate(float(subtotal), float(delivery_price))
+    return Decimal(str(result["total"])), Decimal(str(result["discount"])), Decimal(str(result["delivery_price"]))

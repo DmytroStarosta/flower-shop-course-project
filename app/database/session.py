@@ -43,6 +43,10 @@ def _add_auth_columns(connection: Connection) -> None:
     inspector = inspect(connection)
     if "users" not in inspector.get_table_names():
         return
+    if "notifications" in inspector.get_table_names():
+        notification_columns = {column["name"] for column in inspector.get_columns("notifications")}
+        if "is_read" not in notification_columns:
+            connection.execute(text("ALTER TABLE notifications ADD COLUMN is_read BOOLEAN NOT NULL DEFAULT FALSE"))
     user_columns = {column["name"] for column in inspector.get_columns("users")}
     if "password_hash" not in user_columns:
         connection.execute(text("ALTER TABLE users ADD COLUMN password_hash VARCHAR(255)"))

@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, Form, Request, status
+from fastapi import APIRouter, Depends, Form, HTTPException, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import select
@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import get_auth_service
 from app.database import get_session
-from app.models.models import Bouquet, BouquetOrder, ClientCard, Delivery, Order, Packing, Salon, User
+from app.models.models import Bouquet, BouquetOrder, ClientCard, Delivery, Notification, Order, Packing, Role, Salon, User
 from app.services.client_cards import card_benefits, card_description, card_label
 from app.services.auth_service import AuthService
 
@@ -38,8 +38,6 @@ async def login(
         )
 
     request.session["user_id"] = user.id
-    request.session["user_name"] = user.name
-    request.session["user_surname"] = user.surname
     return RedirectResponse(url="/", status_code=status.HTTP_303_SEE_OTHER)
 
 
@@ -58,6 +56,7 @@ async def account_page(
         return RedirectResponse(url="/login", status_code=status.HTTP_303_SEE_OTHER)
 
     card = await session.get(ClientCard, user.card_id) if user.card_id else None
+    role = await session.get(Role, user.role_id)
     card_title = card.title if card else "Standard"
     benefits = card_benefits(card_title)
     order_rows = (await session.execute(
@@ -88,7 +87,7 @@ async def account_page(
         })
     return templates.TemplateResponse(
         request=request,
-        name="account.html",
+        name="profile.html",
         context={
             "ordered": bool(ordered),
             "user": user,
@@ -96,8 +95,54 @@ async def account_page(
             "card_description": card_description(card_title),
             "benefits": benefits,
             "orders": orders,
+            "is_admin": bool(role and role.title.casefold() == "admin"),
         },
     )
+
+
+@router.get("/notifications", response_class=HTMLResponse)
+async def notifications_page(
+    request: Request,
+    session: AsyncSession = Depends(get_session),
+) -> Response:
+    user_id = request.session.get("user_id")
+    if user_id is None:
+        return RedirectResponse(url="/login", status_code=status.HTTP_303_SEE_OTHER)
+    notifications = list(await session.scalars(
+        select(Notification)
+        .where(Notification.user_id == user_id)
+        .order_by(Notification.date.desc(), Notification.id.desc())
+    ))
+    return templates.TemplateResponse(
+        request=request,
+        name="notifications.html",
+        context={
+            "unread_notifications": [item for item in notifications if not item.is_read],
+            "read_notifications": [item for item in notifications if item.is_read],
+        },
+    )
+
+
+@router.post("/notifications/{notification_id}/read")
+async def mark_notification_read(
+    notification_id: int,
+    request: Request,
+    session: AsyncSession = Depends(get_session),
+) -> Response:
+    user_id = request.session.get("user_id")
+    if user_id is None:
+        return RedirectResponse(url="/login", status_code=status.HTTP_303_SEE_OTHER)
+    notification = await session.scalar(
+        select(Notification).where(
+            Notification.id == notification_id,
+            Notification.user_id == user_id,
+        )
+    )
+    if notification is None:
+        raise HTTPException(status_code=404, detail="Сповіщення не знайдено")
+    notification.is_read = True
+    await session.commit()
+    return RedirectResponse(url="/notifications", status_code=status.HTTP_303_SEE_OTHER)
 
 
 @router.get("/register", response_class=HTMLResponse)

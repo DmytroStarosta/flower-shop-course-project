@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Підтвердження замовлення — Flower Shop{% endblock %}
+{% block content %}
+<a class="btn btn-outline-success mb-4" href="/bouquets/{{ bouquet.id }}">← Повернутися до букета</a>
+<div class="row justify-content-center"><div class="col-lg-8">
+    <section class="card shadow-sm border-0"><div class="card-body p-4 p-lg-5">
+        <h1 class="h2 mb-1">Підтвердження замовлення</h1>
+        <p class="text-secondary mb-4">Перевірте вибір і застосування картки лояльності.</p>
+        <div class="d-flex justify-content-between border-bottom pb-3 mb-3">
+            <div><h2 class="h5 mb-1">{{ bouquet.name }}</h2><span class="text-secondary">{{ quantity }} шт.{% if packing %} · {{ packing.title }}{% endif %}</span></div>
+            <strong>{{ "%.2f"|format((bouquet.price|float + (packing.price|float if packing else 0)) * quantity) }} грн</strong>
+        </div>
+        <div class="alert alert-success-subtle border-success-subtle mb-4">
+            <div class="fw-semibold">Картка: {{ card.title if card else 'Standard' }}</div>
+            {% if result.free_delivery %}<div>Доставка безкоштовна за умовами картки.</div>{% elif delivery %}<div>Доставка: {{ delivery.title }} — {{ "%.2f"|format(result.delivery_price) }} грн.</div>{% else %}<div>Самовивіз.</div>{% endif %}
+        </div>
+        <form method="post" action="/orders/create" id="checkout-form">
+            <input type="hidden" name="bouquet_id" value="{{ bouquet.id }}">
+            <input type="hidden" name="quantity" value="{{ quantity }}">
+            <input type="hidden" name="packing_id" value="{{ packing.id if packing else 0 }}">
+            <input type="hidden" name="delivery_id" value="{{ delivery.id if delivery else 0 }}">
+            <input type="hidden" name="salon_id" value="{{ salon.id }}">
+            {% if card and card.title|lower == 'bonus' and user.bonuses > 0 %}
+            <div class="form-check mb-4">
+                <input class="form-check-input" type="checkbox" value="true" id="use-bonuses" name="use_bonuses" {% if use_bonuses %}checked{% endif %}
+                    data-subtotal="{{ result.subtotal }}" data-available="{{ user.bonuses }}">
+                <label class="form-check-label" for="use-bonuses">Списати накопичені бонуси (баланс: {{ user.bonuses }})</label>
+            </div>
+            {% endif %}
+            <div class="bg-light rounded-3 p-3 mb-4" aria-live="polite">
+                <div class="d-flex justify-content-between mb-2"><span>Сума до застосування картки</span><span id="checkout-subtotal">{{ "%.2f"|format(result.subtotal) }} грн</span></div>
+                {% if result.discount %}<div class="d-flex justify-content-between mb-2"><span>Знижка картки</span><span>−{{ "%.2f"|format(result.discount) }} грн</span></div>{% endif %}
+                {% if result.spent_bonuses %}<div class="d-flex justify-content-between mb-2"><span>Списано бонусів</span><span id="spent-bonuses">−{{ result.spent_bonuses }} грн</span></div>{% endif %}
+                {% if result.free_delivery %}<div class="d-flex justify-content-between mb-2"><span>Доставка</span><span>Безкоштовно</span></div>{% endif %}
+                <div class="d-flex justify-content-between border-top pt-2 fw-bold fs-5"><span>До сплати</span><span id="checkout-total">{{ "%.2f"|format(result.total) }} грн</span></div>
+                <div class="small text-success mt-2">Буде нараховано <span id="earned-bonuses">{{ result.earned_bonuses }}</span> бонусів</div>
+            </div>
+            <button type="submit" class="btn btn-success btn-lg w-100">Підтвердити замовлення</button>
+        </form>
+    </div></section>
+</div></div>
+<script>
+(() => {
+    const checkbox = document.getElementById('use-bonuses');
+    if (!checkbox) return;
+    const subtotal = Number(checkbox.dataset.subtotal);
+    const available = Number(checkbox.dataset.available);
+    const money = amount => `${amount.toLocaleString('uk-UA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} грн`;
+    checkbox.addEventListener('change', () => {
+        const spent = checkbox.checked ? Math.min(available, Math.floor(subtotal * 0.5)) : 0;
+        const total = subtotal - spent;
+        document.getElementById('checkout-total').textContent = money(total);
+        document.getElementById('earned-bonuses').textContent = Math.floor(total * 0.10);
+        let spentRow = document.getElementById('spent-bonuses');
+        if (spent && !spentRow) {
+            const row = document.createElement('div');
+            row.className = 'd-flex justify-content-between mb-2';
+            row.innerHTML = `<span>Списано бонусів</span><span id="spent-bonuses"></span>`;
+            document.getElementById('checkout-total').closest('.border-top').before(row);
+            spentRow = document.getElementById('spent-bonuses');
+        }
+        if (spentRow) {
+            spentRow.textContent = spent ? `−${spent} грн` : '';
+            spentRow.parentElement.hidden = !spent;
+        }
+    });
+})();
+</script>
+{% endblock %}

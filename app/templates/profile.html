@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Особистий кабінет — Flower Shop{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div><h1 class="h2 mb-1">Особистий кабінет</h1><p class="text-secondary mb-0">Вітаємо, {{ user.name }} {{ user.surname }}!</p></div>
+    <div class="d-flex gap-2">
+        {% if is_admin %}<a class="btn btn-outline-success" href="/admin">Адміністрування</a>{% endif %}
+        <a class="btn btn-success" href="/">Перейти до каталогу й замовити букет</a>
+    </div>
+</div>
+{% if ordered %}<div class="alert alert-success">Замовлення оформлено. Дякуємо!</div>{% endif %}
+<div class="row g-4 mb-5">
+    <div class="col-lg-7">
+        <section class="card h-100 shadow-sm border-0"><div class="card-body p-4">
+            <h2 class="h4 mb-3">Мої дані</h2>
+            <dl class="row mb-0">
+                <dt class="col-sm-4">Ім’я та прізвище</dt><dd class="col-sm-8">{{ user.name }} {{ user.surname }}</dd>
+                <dt class="col-sm-4">Email</dt><dd class="col-sm-8">{{ user.email }}</dd>
+                <dt class="col-sm-4">Телефон</dt><dd class="col-sm-8">{{ user.phone_number }}</dd>
+                <dt class="col-sm-4">Бонусний баланс</dt><dd class="col-sm-8">{{ user.bonuses }} балів</dd>
+            </dl>
+        </div></section>
+    </div>
+    <div class="col-lg-5">
+        <section class="card h-100 border-success shadow-sm"><div class="card-body p-4">
+            <h2 class="h4">Картка «{{ card_name }}»</h2>
+            <p class="text-secondary">{{ card_description }}</p>
+            <ul class="mb-0">
+                {% if benefits.free_delivery %}<li>Безкоштовна доставка для замовлень від {{ benefits.free_delivery_minimum }} грн</li>{% endif %}
+                {% if benefits.discount_percent %}<li>Знижка {{ benefits.discount_percent }}% на замовлення</li>{% endif %}
+                {% if benefits.bonus_percent %}<li>{{ benefits.bonus_percent }}% вартості замовлення нараховується бонусами</li>{% endif %}
+                {% if not benefits.free_delivery and not benefits.discount_percent and not benefits.bonus_percent %}<li>Базові умови замовлення</li>{% endif %}
+            </ul>
+        </div></section>
+    </div>
+</div>
+<section class="mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-3"><h2 class="h3 mb-0">Мої замовлення</h2><span class="badge text-bg-light">{{ orders|length }}</span></div>
+    {% if orders %}
+    <div class="row g-3">
+        {% for order in orders %}
+        <div class="col-12"><article class="card shadow-sm border-0"><div class="card-body p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+                <div><h3 class="h5 mb-1">Замовлення №{{ order.id }}</h3><span class="badge text-bg-success">{{ order.status }}</span></div>
+                <strong class="h5 text-success mb-0">{{ "%.2f"|format(order.price|float) }} грн</strong>
+            </div>
+            <ul class="mb-3">
+                {% for item in order["items"] %}<li>{{ item.name }} — {{ item.quantity }} шт.{% if item.packing %}, упаковка: {{ item.packing }}{% endif %}</li>{% endfor %}
+            </ul>
+            <p class="small text-secondary mb-0">{{ order.delivery }} · {{ order.salon }}</p>
+        </div></article></div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="card border-success-subtle shadow-sm">
+        <div class="card-body text-center py-5 px-4">
+            <div class="display-4 mb-3" aria-hidden="true">💐</div>
+            <h3 class="h4">Ваші замовлення з’являться тут</h3>
+            <p class="text-secondary mb-4">У каталозі можна знайти букет і налаштувати замовлення під себе.</p>
+            <a class="btn btn-success btn-lg px-4" href="/">Обрати букет у каталозі</a>
+        </div>
+    </div>
+    {% endif %}
+</section>
+<form method="post" action="/logout" class="mb-5">
+    <button class="btn btn-success btn-lg w-100" type="submit">Вийти з акаунта</button>
+</form>
+{% endblock %}

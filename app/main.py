@@ -12,7 +12,9 @@ from starlette.middleware.sessions import SessionMiddleware
 from app.database import async_session_factory, init_db
 from app.database.seed import seed_database
 from app.routers.auth import router as auth_router
+from app.routers.admin import router as admin_router
 from app.routers.catalog import router as catalog_router
+from app.routers.orders import router as orders_router
 
 
 @asynccontextmanager
@@ -31,6 +33,8 @@ app.add_middleware(
 )
 app.include_router(auth_router)
 app.include_router(catalog_router)
+app.include_router(orders_router)
+app.include_router(admin_router)
 static_dir = Path(__file__).resolve().parent / "static"
 app.mount("/static", StaticFiles(directory=static_dir), name="static")
 

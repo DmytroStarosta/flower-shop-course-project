@@ -21,7 +21,8 @@
 <section class="card shadow-sm border-0 mb-5">
     <div class="card-body p-4 p-lg-5">
         <h2 class="h3 mb-4">Оберіть параметри замовлення</h2>
-        <form id="bouquet-options" class="mt-2" method="post" action="/bouquets/{{ bouquet.id }}/order">
+        <form id="bouquet-options" class="mt-2" method="get" action="/orders/new">
+            <input type="hidden" name="bouquet_id" value="{{ bouquet.id }}">
             <div class="row g-3">
                 <div class="col-md-6">
                     <label for="quantity" class="form-label fw-semibold">Кількість букетів</label>
@@ -39,11 +40,8 @@
                 <div class="col-md-6">
                     <label for="delivery" class="form-label fw-semibold">Спосіб отримання</label>
                     <select class="form-select" id="delivery" name="delivery_id">
-                        <option value="0" data-price="0" data-pickup="true">Самовивіз — 0 грн</option>
                         {% for delivery in deliveries %}
-                        {% if 'Самовивіз' not in delivery.title %}
-                        <option value="{{ delivery.id }}" data-price="{{ delivery.price }}" data-pickup="false">{{ delivery.title }} (+{{ "%.2f"|format(delivery.price|float) }} грн)</option>
-                        {% endif %}
+                        <option value="{{ delivery.id }}" data-price="{{ delivery.price }}" data-pickup="{{ 'true' if 'Самовивіз' in delivery.title else 'false' }}">{{ delivery.title }} (+{{ "%.2f"|format(delivery.price|float) }} грн)</option>
                         {% endfor %}
                     </select>
                 </div>
@@ -60,7 +58,7 @@
                 <div class="d-flex justify-content-between text-success" id="discount-row" hidden><span>Знижка картки «{{ card_name }}»</span><span id="discount-total">0,00 грн</span></div>
             </div>
             <button type="submit" class="btn btn-success btn-lg" {% if bouquet.amount <= 0 %}disabled{% endif %}>Оформити замовлення</button>
-            <p class="form-text mt-2 mb-0">Знижки застосовуються відповідно до вашої клієнтської картки під час оформлення замовлення.</p>
+            <p class="form-text mt-2 mb-0">Підсумковий розрахунок, включно зі знижкою, доставкою та бонусами, буде показано на наступному кроці.</p>
         </form>
     </div>
 </section>
@@ -85,9 +83,12 @@
         const count = Number(quantity.value) || 1;
         const bouquetTotal = basePrice * count;
         const packingTotal = Number(packing.selectedOptions[0].dataset.price || 0) * count;
-        const deliveryTotal = freeDelivery ? 0 : Number(delivery.selectedOptions[0].dataset.price || 0);
+        const deliveryPrice = Number(delivery.selectedOptions[0].dataset.price || 0);
+        const qualifiesForFreeDelivery = freeDelivery && bouquetTotal + packingTotal + deliveryPrice >= 10000;
+        const deliveryTotal = qualifiesForFreeDelivery ? 0 : deliveryPrice;
         const beforeDiscount = bouquetTotal + packingTotal + deliveryTotal;
-        const discount = beforeDiscount * discountPercent / 100;
+        const discountBase = freeDelivery ? bouquetTotal + packingTotal : beforeDiscount;
+        const discount = discountBase * discountPercent / 100;
         document.getElementById('bouquet-subtotal').textContent = money(bouquetTotal);
         document.getElementById('extras-total').textContent = money(packingTotal + deliveryTotal);
         document.getElementById('discount-row').hidden = discountPercent === 0;

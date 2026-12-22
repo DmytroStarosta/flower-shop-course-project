@@ -10,14 +10,17 @@
 <nav class="navbar navbar-dark bg-success mb-4"><div class="container">
     <a class="navbar-brand" href="/">Flower Shop</a>
     <div class="d-flex align-items-center gap-2">
-        <a class="text-white text-decoration-none" href="/salons">Салони</a>
+        <a class="btn btn-outline-light btn-sm" href="/salons">Салони</a>
         {% if request.session.get('user_id') %}
-            <span class="text-white">{{ request.session.get('user_name', '') }} {{ request.session.get('user_surname', '') }}</span>
-            <a class="btn btn-light btn-sm" href="/account">Особистий кабінет</a>
-            <form method="post" action="/logout" class="m-0"><button class="btn btn-outline-light btn-sm" type="submit">Вийти</button></form>
+            <a class="btn btn-outline-light btn-sm" href="/notifications" aria-label="Сповіщення">🔔 Сповіщення</a>
+            <a class="btn btn-outline-light btn-sm rounded-circle d-inline-flex align-items-center justify-content-center p-0" href="/account" aria-label="Особистий кабінет" title="Особистий кабінет" style="width: 40px; height: 40px;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm0 1c-2.67 0-5 1.34-5 3v1h10v-1c0-1.66-2.33-3-5-3Z"/>
+                </svg>
+            </a>
         {% else %}
             <a class="btn btn-outline-light btn-sm" href="/login">Увійти</a>
-            <a class="btn btn-light btn-sm" href="/register">Реєстрація</a>
+            <a class="btn btn-outline-light btn-sm" href="/register">Реєстрація</a>
         {% endif %}
     </div>
 </div></nav>
