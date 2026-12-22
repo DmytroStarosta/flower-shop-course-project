@@ -27,16 +27,21 @@ class AuthService:
         phone_number: str,
         email: str,
         password: str,
+        role_title: str = "client",
     ) -> User:
         normalized_email = email.strip().lower()
         if await self.users.get_by_email(normalized_email) is not None:
             raise ValueError("Користувач із такою електронною поштою вже існує")
 
-        role = await self.roles.get_by_title("client")
+        role = await self.roles.get_by_title(role_title)
         if role is None:
-            role = await self.roles.create(title="client")
+            role = await self.roles.create(title=role_title)
 
-        standard_card = await self.session.scalar(select(ClientCard).where(ClientCard.title == "Standard"))
+        standard_card = (
+            await self.session.scalar(select(ClientCard).where(ClientCard.title == "Standard"))
+            if role_title == "client"
+            else None
+        )
 
         user = await self.users.create(
             name=name.strip(), surname=surname.strip(), phone_number=phone_number.strip(),

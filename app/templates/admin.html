@@ -6,6 +6,8 @@
     <a class="btn btn-outline-success" href="/account">Мій кабінет</a>
 </div>
 {% if updated %}<div class="alert alert-success">Зміни збережено, сповіщення створено.</div>{% endif %}
+{% if admin_created %}<div class="alert alert-success">Обліковий запис адміністратора створено.</div>{% endif %}
+{% if admin_error == 'password_mismatch' %}<div class="alert alert-danger">Паролі не збігаються.</div>{% elif admin_error == 'weak_password' %}<div class="alert alert-danger">Пароль має містити щонайменше 8 символів.</div>{% elif admin_error == 'email_exists' %}<div class="alert alert-danger">Користувач із такою електронною поштою вже існує.</div>{% endif %}
 <div class="table-responsive card shadow-sm border-0"><table class="table table-hover align-middle mb-0">
     <thead class="table-light"><tr><th>Користувач</th><th>Email</th><th>Роль</th><th>Картка</th><th>Змінити картку</th></tr></thead>
     <tbody>
@@ -21,6 +23,22 @@
     </tr>{% endfor %}
     </tbody>
 </table></div>
+<section class="card shadow-sm border-0 mt-5">
+    <div class="card-body p-4">
+        <h2 class="h3 mb-3">Створити адміністратора</h2>
+        <form method="post" action="/admin/users/create-admin">
+            <div class="row g-3">
+                <div class="col-md-6"><label class="form-label" for="admin-name">Ім’я</label><input class="form-control" id="admin-name" name="name" required></div>
+                <div class="col-md-6"><label class="form-label" for="admin-surname">Прізвище</label><input class="form-control" id="admin-surname" name="surname" required></div>
+                <div class="col-md-6"><label class="form-label" for="admin-phone">Телефон</label><input class="form-control" id="admin-phone" name="phone_number" type="tel" required></div>
+                <div class="col-md-6"><label class="form-label" for="admin-email">Email</label><input class="form-control" id="admin-email" name="email" type="email" required></div>
+                <div class="col-md-6"><label class="form-label" for="admin-password">Пароль</label><input class="form-control" id="admin-password" name="password" type="password" minlength="8" required></div>
+                <div class="col-md-6"><label class="form-label" for="admin-password-confirmation">Підтвердження пароля</label><input class="form-control" id="admin-password-confirmation" name="password_confirmation" type="password" minlength="8" required></div>
+            </div>
+            <button class="btn btn-success mt-3" type="submit">Створити адміністратора</button>
+        </form>
+    </div>
+</section>
 <section class="mt-5 mb-5">
     <h2 class="h3 mb-3">Керування замовленнями</h2>
     {% if orders %}

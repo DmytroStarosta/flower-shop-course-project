@@ -7,8 +7,10 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_session
+from app.api.dependencies import get_auth_service
 from app.models.models import ClientCard, Delivery, Order, Role, Salon, User
 from app.patterns.observer import LoyaltyNotificationObserver, OrderNotificationObserver, Subject
+from app.services.auth_service import AuthService
 
 
 router = APIRouter()
@@ -29,6 +31,8 @@ async def _require_admin(request: Request, session: AsyncSession) -> User:
 async def admin_page(
     request: Request,
     updated: int = 0,
+    admin_created: int = 0,
+    admin_error: str = "",
     session: AsyncSession = Depends(get_session),
 ) -> Response:
     try:
@@ -68,7 +72,15 @@ async def admin_page(
     return templates.TemplateResponse(
         request=request,
         name="admin.html",
-        context={"cards": cards, "users": users, "orders": orders, "order_statuses": ORDER_STATUSES, "updated": bool(updated)},
+        context={
+            "cards": cards,
+            "users": users,
+            "orders": orders,
+            "order_statuses": ORDER_STATUSES,
+            "updated": bool(updated),
+            "admin_created": bool(admin_created),
+            "admin_error": admin_error,
+        },
     )
 
 
@@ -91,6 +103,37 @@ async def change_client_card(
         await subject.notify("client_card_changed", {"user_id": user.id, "card_title": card.title})
         await session.commit()
     return RedirectResponse(url="/admin?updated=1", status_code=status.HTTP_303_SEE_OTHER)
+
+
+@router.post("/admin/users/create-admin")
+async def create_admin_account(
+    request: Request,
+    name: str = Form(...),
+    surname: str = Form(...),
+    phone_number: str = Form(...),
+    email: str = Form(...),
+    password: str = Form(...),
+    password_confirmation: str = Form(...),
+    session: AsyncSession = Depends(get_session),
+    auth_service: AuthService = Depends(get_auth_service),
+) -> Response:
+    await _require_admin(request, session)
+    if password != password_confirmation:
+        return RedirectResponse(url="/admin?admin_error=password_mismatch", status_code=status.HTTP_303_SEE_OTHER)
+    if len(password) < 8:
+        return RedirectResponse(url="/admin?admin_error=weak_password", status_code=status.HTTP_303_SEE_OTHER)
+    try:
+        await auth_service.register(
+            name=name,
+            surname=surname,
+            phone_number=phone_number,
+            email=email,
+            password=password,
+            role_title="admin",
+        )
+    except ValueError:
+        return RedirectResponse(url="/admin?admin_error=email_exists", status_code=status.HTTP_303_SEE_OTHER)
+    return RedirectResponse(url="/admin?admin_created=1", status_code=status.HTTP_303_SEE_OTHER)
 
 
 @router.post("/admin/orders/{order_id}/status")
